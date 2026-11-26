@@ -1620,6 +1620,10 @@ pub fn anyref_heap_live_count() -> u32 {
 ///
 /// On non-wasm32 targets, defaults to the normal unwrap/expect calls.
 ///
+/// With the `std-unwrap` Cargo feature, `Option` and `Result` delegate to their
+/// inherent `unwrap` and `expect` methods on all targets, following the
+/// application's Rust panic strategy.
+///
 /// # Example
 ///
 /// ```
@@ -1641,10 +1645,10 @@ pub fn anyref_heap_live_count() -> u32 {
 /// //     y.expect_throw("woopsie daisy!")
 /// ```
 pub trait UnwrapThrowExt<T>: Sized {
-    /// Unwrap this `Option` or `Result`, but instead of panicking on failure,
-    /// throw an exception to JavaScript.
+    /// Unwrap this value, throwing an exception to JavaScript by default on Wasm.
     #[cfg_attr(
         any(
+            feature = "std-unwrap",
             debug_assertions,
             not(all(target_family = "wasm", not(target_os = "wasi")))
         ),
@@ -1652,6 +1656,7 @@ pub trait UnwrapThrowExt<T>: Sized {
     )]
     fn unwrap_throw(self) -> T {
         if cfg!(all(
+            not(feature = "std-unwrap"),
             debug_assertions,
             all(target_family = "wasm", not(target_os = "wasi"))
         )) {
@@ -1669,11 +1674,10 @@ pub trait UnwrapThrowExt<T>: Sized {
         }
     }
 
-    /// Unwrap this container's `T` value, or throw an error to JS with the
-    /// given message if the `T` value is unavailable (e.g. an `Option<T>` is
-    /// `None`).
+    /// Unwrap this value, using the given message on failure.
     #[cfg_attr(
         any(
+            feature = "std-unwrap",
             debug_assertions,
             not(all(target_family = "wasm", not(target_os = "wasi")))
         ),
@@ -1686,7 +1690,9 @@ impl<T> UnwrapThrowExt<T> for Option<T> {
     fn unwrap_throw(self) -> T {
         const MSG: &str = "called `Option::unwrap_throw()` on a `None` value";
 
-        if cfg!(all(target_family = "wasm", not(target_os = "wasi"))) {
+        if cfg!(feature = "std-unwrap") {
+            self.unwrap()
+        } else if cfg!(all(target_family = "wasm", not(target_os = "wasi"))) {
             if let Some(val) = self {
                 val
             } else if cfg!(debug_assertions) {
@@ -1703,7 +1709,11 @@ impl<T> UnwrapThrowExt<T> for Option<T> {
     }
 
     fn expect_throw(self, message: &str) -> T {
-        if cfg!(all(target_family = "wasm", not(target_os = "wasi"))) {
+        if cfg!(all(
+            not(feature = "std-unwrap"),
+            target_family = "wasm",
+            not(target_os = "wasi")
+        )) {
             if let Some(val) = self {
                 val
             } else if cfg!(debug_assertions) {
@@ -1728,7 +1738,9 @@ where
     fn unwrap_throw(self) -> T {
         const MSG: &str = "called `Result::unwrap_throw()` on an `Err` value";
 
-        if cfg!(all(target_family = "wasm", not(target_os = "wasi"))) {
+        if cfg!(feature = "std-unwrap") {
+            self.unwrap()
+        } else if cfg!(all(target_family = "wasm", not(target_os = "wasi"))) {
             match self {
                 Ok(val) => val,
                 Err(err) => {
@@ -1753,7 +1765,11 @@ where
     }
 
     fn expect_throw(self, message: &str) -> T {
-        if cfg!(all(target_family = "wasm", not(target_os = "wasi"))) {
+        if cfg!(all(
+            not(feature = "std-unwrap"),
+            target_family = "wasm",
+            not(target_os = "wasi")
+        )) {
             match self {
                 Ok(val) => val,
                 Err(err) => {

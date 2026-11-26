@@ -27,6 +27,8 @@ enable-interning = ["std"]
 serde-serialize = ["serde", "serde_json", "std"]
 spans = []
 std = []
+# Route Option and Result's UnwrapThrowExt methods through Rust panics.
+std-unwrap = []
 
 # Whether or not the `#[wasm_bindgen]` macro is strict and generates an error on
 # all unused attributes
