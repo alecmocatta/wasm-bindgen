@@ -64,7 +64,7 @@ impl Slab {
                 let extra = max(128, curr_len);
                 let r = unsafe { __wbindgen_externref_table_grow(extra as i32) };
                 if r == -1 {
-                    internal_error("table grow failure")
+                    resource_error("table grow failure")
                 }
                 if self.base == 0 {
                     self.base = r as usize;
@@ -73,7 +73,7 @@ impl Slab {
                 }
 
                 if self.data.try_reserve_exact(extra).is_err() {
-                    internal_error("allocation failure");
+                    resource_error("allocation failure");
                 }
             }
 
@@ -124,6 +124,24 @@ impl Slab {
         }
         self.data.len() as u32 - free_count
     }
+}
+
+fn resource_error(msg: &str) -> ! {
+    #[cfg(all(
+        target_arch = "wasm32",
+        panic = "immediate-abort",
+        not(debug_assertions)
+    ))]
+    {
+        let _ = msg;
+        core::arch::wasm32::unreachable()
+    }
+    #[cfg(not(all(
+        target_arch = "wasm32",
+        panic = "immediate-abort",
+        not(debug_assertions)
+    )))]
+    internal_error(msg)
 }
 
 fn internal_error(_msg: &str) -> ! {

@@ -4,12 +4,11 @@ use alloc::rc::Rc;
 use core::cell::{Cell, RefCell};
 use core::panic::AssertUnwindSafe;
 use wasm_bindgen::prelude::*;
-use wasm_bindgen::JsError;
 
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen]
-    fn queueMicrotask(closure: &Closure<dyn FnMut(JsValue) -> Result<(), JsError>>);
+    fn queueMicrotask(closure: &Closure<dyn FnMut(JsValue)>);
 
     type Global;
 
@@ -54,7 +53,7 @@ impl QueueState {
 pub(crate) struct Queue {
     state: Rc<QueueState>,
     promise: Promise,
-    closure: Closure<dyn FnMut(JsValue) -> Result<(), JsError>>,
+    closure: Closure<dyn FnMut(JsValue)>,
     has_queue_microtask: bool,
 }
 
@@ -68,7 +67,10 @@ impl Queue {
             if self.has_queue_microtask {
                 queueMicrotask(&self.closure);
             } else {
-                let _ = self.promise.then_map(&self.closure);
+                #[cfg(not(js_sys_unstable_apis))]
+                let _ = self.promise.then(&self.closure);
+                #[cfg(js_sys_unstable_apis)]
+                let _ = self.promise.then_void(&self.closure);
             }
         }
     }
@@ -103,7 +105,6 @@ impl Queue {
                 // tick
                 Closure::new(move |_| {
                     state.run_all();
-                    Ok(())
                 })
             },
 

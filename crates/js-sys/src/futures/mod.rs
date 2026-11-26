@@ -58,7 +58,7 @@ use wasm_bindgen::__rt::marker::ErasableGeneric;
 use wasm_bindgen::__rt::panic_to_panic_error;
 use wasm_bindgen::convert::{FromWasmAbi, Upcast};
 use wasm_bindgen::sys::Promising;
-use wasm_bindgen::{prelude::*, JsError, JsGeneric};
+use wasm_bindgen::{prelude::*, JsGeneric};
 
 #[cfg_attr(docsrs, doc(cfg(feature = "futures-core-03-stream")))]
 #[cfg(feature = "futures-core-03-stream")]
@@ -140,10 +140,7 @@ pub fn jspi_block_on_promise(promise: &Promise) -> Result<JsValue, JsValue> {
 struct Inner<T = JsValue, E = JsValue> {
     result: Option<Result<T, E>>,
     task: Option<Waker>,
-    callbacks: Option<(
-        Closure<dyn FnMut(T) -> Result<(), JsError>>,
-        Closure<dyn FnMut(JsValue) -> Result<(), JsError>>,
-    )>,
+    callbacks: Option<(Closure<dyn FnMut(T)>, Closure<dyn FnMut(JsValue)>)>,
 }
 
 /// A Rust `Future` backed by a JavaScript `Promise`.
@@ -242,7 +239,6 @@ impl<T: FromWasmAbi + 'static, E: From<JsValue> + 'static> From<Promise<T, E>> f
             let state = AssertUnwindSafe(state.clone());
             Closure::once(move |val: T| {
                 finish(&*state, Ok(val));
-                Ok(())
             })
         };
 
@@ -250,12 +246,11 @@ impl<T: FromWasmAbi + 'static, E: From<JsValue> + 'static> From<Promise<T, E>> f
             let state = AssertUnwindSafe(state.clone());
             Closure::once(move |val: JsValue| {
                 finish(&*state, Err(E::from(val)));
-                Ok(())
             })
         };
 
         let js: Promise<T> = js.unchecked_into();
-        let _ = js.then_with_reject(&resolve, &reject);
+        let _ = js.then2(&resolve, &reject);
 
         state.borrow_mut().callbacks = Some((resolve, reject));
 

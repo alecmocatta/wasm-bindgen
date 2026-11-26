@@ -1530,9 +1530,18 @@ pub fn throw(s: &str) -> ! {
 /// If you need destructors to run, consider using `panic!` when building with
 /// `-Cpanic=unwind`. If the `std` feature is used panics will be caught at the
 /// JavaScript boundary and converted to JavaScript exceptions.
+///
+/// On wasm32 with `panic=immediate-abort`, this uses Rust's panic path.
 #[cold]
-#[inline(never)]
+#[cfg_attr(all(target_arch = "wasm32", panic = "immediate-abort"), inline(always))]
+#[cfg_attr(
+    not(all(target_arch = "wasm32", panic = "immediate-abort")),
+    inline(never)
+)]
 pub fn throw_str(s: &str) -> ! {
+    if cfg!(all(target_arch = "wasm32", panic = "immediate-abort")) {
+        panic!("unexpected wasm-bindgen JavaScript exception");
+    }
     __wbindgen_throw(s);
     unsafe { core::hint::unreachable_unchecked() }
 }
@@ -1551,9 +1560,18 @@ pub fn throw_str(s: &str) -> ! {
 /// If you need destructors to run, consider using `panic!` when building with
 /// `-Cpanic=unwind`. If the `std` feature is used panics will be caught at the
 /// JavaScript boundary and converted to JavaScript exceptions.
+///
+/// On wasm32 with `panic=immediate-abort`, this uses Rust's panic path.
 #[cold]
-#[inline(never)]
+#[cfg_attr(all(target_arch = "wasm32", panic = "immediate-abort"), inline(always))]
+#[cfg_attr(
+    not(all(target_arch = "wasm32", panic = "immediate-abort")),
+    inline(never)
+)]
 pub fn throw_val(s: JsValue) -> ! {
+    if cfg!(all(target_arch = "wasm32", panic = "immediate-abort")) {
+        panic!("unexpected wasm-bindgen JavaScript exception");
+    }
     __wbindgen_rethrow(s);
     unsafe { core::hint::unreachable_unchecked() }
 }

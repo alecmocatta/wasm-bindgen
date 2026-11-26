@@ -14982,6 +14982,13 @@ extern "C" {
         cb: &ScopedClosure<'a, dyn FnMut(T)>,
     ) -> Promise<JsValue, E>;
 
+    #[cfg(js_sys_unstable_apis)]
+    #[wasm_bindgen(method, js_name = then)]
+    fn then_void<'a, T, E>(
+        this: &Promise<T, E>,
+        cb: &ScopedClosure<'a, dyn FnMut(T)>,
+    ) -> Promise<JsValue, E>;
+
     /// The `then()` method returns a `Promise`. It takes up to two arguments:
     /// callback functions for the success and failure cases of the `Promise`.
     ///
@@ -15020,10 +15027,10 @@ extern "C" {
     ///
     /// [MDN documentation](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/then)
     #[wasm_bindgen(method, js_name = then)]
-    pub fn then2(
-        this: &Promise,
-        resolve: &ScopedClosure<dyn FnMut(JsValue)>,
-        reject: &ScopedClosure<dyn FnMut(JsValue)>,
+    pub fn then2<'a, T, E>(
+        this: &Promise<T, E>,
+        resolve: &ScopedClosure<'a, dyn FnMut(T)>,
+        reject: &ScopedClosure<'a, dyn FnMut(E)>,
     ) -> Promise;
 
     /// The `finally()` method returns a `Promise`. When the promise is settled,

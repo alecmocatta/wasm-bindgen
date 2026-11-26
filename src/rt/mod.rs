@@ -856,6 +856,8 @@ fn malloc_failure() -> ! {
     cfg_if::cfg_if! {
         if #[cfg(debug_assertions)] {
             super::throw_str("invalid malloc request")
+        } else if #[cfg(all(target_arch = "wasm32", panic = "immediate-abort"))] {
+            core::arch::wasm32::unreachable()
         } else if #[cfg(feature = "std")] {
             std::process::abort();
         } else if #[cfg(target_arch = "wasm32")] {
