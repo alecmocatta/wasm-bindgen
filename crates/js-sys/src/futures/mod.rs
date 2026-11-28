@@ -33,6 +33,10 @@
 extern crate alloc;
 
 #[cfg(not(target_feature = "atomics"))]
+#[cfg_attr(
+    all(target_arch = "wasm32", panic = "immediate-abort"),
+    allow(dead_code)
+)]
 mod jspi;
 
 use crate::Promise;
@@ -108,7 +112,11 @@ pub fn spawn_local<F>(future: F)
 where
     F: Future<Output = ()> + 'static,
 {
-    #[cfg(not(target_feature = "atomics"))]
+    // Tably does not use JSPI in production. Skip the dispatch before Rust codegen.
+    #[cfg(all(
+        not(target_feature = "atomics"),
+        not(all(target_arch = "wasm32", panic = "immediate-abort"))
+    ))]
     if jspi::in_context() {
         jspi::spawn_promising(future);
         return;

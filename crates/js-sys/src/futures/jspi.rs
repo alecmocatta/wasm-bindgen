@@ -270,6 +270,7 @@ fn task_waker(task: Rc<SpawnedTask>) -> Waker {
 /// import — to reject the promising call's promise. Plain `extern "C"` is
 /// nounwind, whose `panic_cannot_unwind` guard would abort the whole
 /// instance instead of abandoning the one task.
+#[cfg(not(all(target_arch = "wasm32", panic = "immediate-abort")))]
 #[no_mangle]
 pub extern "C-unwind" fn __wbg_jspi_task_poll(task: TaskToken) {
     let task = unsafe { Rc::from_raw(task as *const SpawnedTask) };
